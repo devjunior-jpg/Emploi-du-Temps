@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Emploi du Temps</title>
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+        .timetable-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .day-column {
+            background-color: #ffffff;
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            min-height: 300px;
+        }
+        .day-header {
+            font-weight: 700;
+            text-align: center;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #cbd5e1;
+            color: #334155;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+        }
+        .course-card {
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            position: relative;
+            transition: transform 0.15s ease;
+        }
+        .course-card:hover { transform: translateY(-2px); }
+        .course-time { font-size: 0.75rem; font-weight: 600; opacity: 0.9; }
+        .course-title { font-weight: 700; font-size: 0.95rem; margin: 2px 0; }
+        .course-room { font-size: 0.8rem; opacity: 0.9; }
+        .btn-delete-course {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(0, 0, 0, 0.2);
+            border: none;
+            color: white;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .btn-delete-course:hover { background: rgba(220, 38, 38, 0.8); }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: #ffffff; padding: 0; }
+            .container { max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .timetable-grid { grid-template-columns: repeat(6, 1fr) !important; gap: 8px !important; }
+            .day-column { border: 1px solid #ccc !important; min-height: auto !important; page-break-inside: avoid; }
+            .course-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: #000 !important; border: 1px solid #000; }
+            .btn-delete-course { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark no-print">
+    <div class="container">
+        <span class="navbar-brand fw-bold">
+            <i class="bi bi-calendar3 me-2"></i>Mon Emploi du Temps
+        </span>
+        <div>
+            <button id="printBtn" class="btn btn-outline-light btn-sm me-2">
+                <i class="bi bi-printer me-1"></i> Imprimer / PDF
+            </button>
+            <button id="clearAllBtn" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash me-1"></i> Tout effacer
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="container my-4">
+    <div class="row g-4 mb-4 no-print">
+        <div class="col-lg-8">
+            <div class="card p-3">
+                <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2"></i>Ajouter un cours / révision</h6>
+                <form id="courseForm" class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label small">Matière</label>
+                        <input type="text" id="title" class="form-control form-control-sm" placeholder="ex: Algorithmique" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Jour</label>
+                        <select id="day" class="form-select form-select-sm" required>
+                            <option value="Lundi">Lundi</option>
+                            <option value="Mardi">Mardi</option>
+                            <option value="Mercredi">Mercredi</option>
+                            <option value="Jeudi">Jeudi</option>
+                            <option value="Vendredi">Vendredi</option>
+                            <option value="Samedi">Samedi</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Début - Fin</label>
+                        <div class="d-flex gap-1">
+                            <input type="time" id="startTime" class="form-control form-control-sm" required>
+                            <input type="time" id="endTime" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Salle / Lieu</label>
+                        <input type="text" id="room" class="form-control form-control-sm" placeholder="ex: Labo 3">
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small">Couleur</label>
+                        <input type="color" id="color" class="form-control form-control-sm form-control-color w-100" value="#3b82f6">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">Ajouter</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-3 h-100 d-flex justify-content-center">
+                <label class="form-label small fw-bold mb-2"><i class="bi bi-filter me-1"></i>Filtrer l'affichage</label>
+                <select id="filterDay" class="form-select form-select-sm">
+                    <option value="ALL">Tous les jours</option>
+                    <option value="Lundi">Lundi uniquement</option>
+                    <option value="Mardi">Mardi uniquement</option>
+                    <option value="Mercredi">Mercredi uniquement</option>
+                    <option value="Jeudi">Jeudi uniquement</option>
+                    <option value="Vendredi">Vendredi uniquement</option>
+                    <option value="Samedi">Samedi uniquement</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="timetable" class="timetable-grid"></div>
+</div>
+
+<!-- SDK Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    // 1. CONFIGURATION SUPABASE & SUIVI DES VISITEURS
+    const SUPABASE_URL = 'https://hjdknndkobqldhtqahjk.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_u7Qa6r9aBQm4RHfw1GWy6A_pl84r2_H';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function enregistrerVisite() {
+        try {
+            const res = await fetch('https://ipapi.co/json/');
+            const data = res.ok ? await res.json() : {};
+
+            await supabaseClient.from('visites').insert([{
+                ip: data.ip || 'Inconnu',
+                ville: data.city || 'Inconnue',
+                pays: data.country_name || 'Inconnu',
+                fournisseur: data.org || 'Inconnu',
+                appareil: navigator.userAgent
+            }]);
+        } catch (err) {
+            console.error('Erreur de suivi :', err);
+        }
+    }
+    enregistrerVisite();
+
+    // 2. GESTION DE L'EMPLOI DU TEMPS
+    const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+    let courses = JSON.parse(localStorage.getItem('student_timetable')) || [];
+
+    const courseForm = document.getElementById('courseForm');
+    const filterDaySelect = document.getElementById('filterDay');
+    const timetableEl = document.getElementById('timetable');
+    const printBtn = document.getElementById('printBtn');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    function saveCourses() {
+        localStorage.setItem('student_timetable', JSON.stringify(courses));
+        renderTimetable();
+    }
+
+    function renderTimetable() {
+        timetableEl.innerHTML = '';
+        const selectedFilter = filterDaySelect.value;
+        const visibleDays = selectedFilter === 'ALL' ? DAYS : [selectedFilter];
+
+        visibleDays.forEach(day => {
+            const dayColumn = document.createElement('div');
+            dayColumn.className = 'day-column';
+
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'day-header';
+            dayHeader.textContent = day;
+            dayColumn.appendChild(dayHeader);
+
+            const dayCourses = courses
+                .filter(c => c.day === day)
+                .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+            if (dayCourses.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'text-center text-muted small py-4';
+                emptyMsg.textContent = 'Aucun cours';
+                dayColumn.appendChild(emptyMsg);
+            } else {
+                dayCourses.forEach(course => {
+                    const courseCard = document.createElement('div');
+                    courseCard.className = 'course-card';
+                    courseCard.style.backgroundColor = course.color;
+
+                    courseCard.innerHTML = `
+                        <button onclick="deleteCourse(${course.id})" class="btn-delete-course no-print" title="Supprimer">
+                            <i class="bi bi-x"></i>
+                        </button>
+                        <div class="course-time">
+                            <i class="bi bi-clock me-1"></i>${escapeHtml(course.startTime)} - ${escapeHtml(course.endTime)}
+                        </div>
+                        <div class="course-title">${escapeHtml(course.title)}</div>
+                        ${course.room ? `<div class="course-room"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(course.room)}</div>` : ''}
+                    `;
+                    dayColumn.appendChild(courseCard);
+                });
+            }
+            timetableEl.appendChild(dayColumn);
+        });
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    courseForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('title').value.trim();
+        const day = document.getElementById('day').value;
+        const startTime = document.getElementById('startTime').value;
+        const endTime = document.getElementById('endTime').value;
+        const room = document.getElementById('room').value.trim();
+        const color = document.getElementById('color').value;
+
+        if (startTime >= endTime) {
+            alert("L'heure de fin doit être supérieure à l'heure de début.");
+            return;
+        }
+
+        courses.push({ id: Date.now(), title, day, startTime, endTime, room, color });
+        saveCourses();
+        courseForm.reset();
+        document.getElementById('color').value = '#3b82f6';
+    });
+
+    window.deleteCourse = function(id) {
+        courses = courses.filter(c => c.id !== id);
+        saveCourses();
+    };
+
+    clearAllBtn.addEventListener('click', () => {
+        if (courses.length > 0 && confirm('Voulez-vous réinitialiser tout l\'emploi du temps ?')) {
+            courses = [];
+            saveCourses();
+        }
+    });
+
+    filterDaySelect.addEventListener('change', renderTimetable);
+    printBtn.addEventListener('click', () => window.print());
+
+    renderTimetable();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Visiteurs - Admin</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+        <span class="navbar-brand fw-bold">
+            <i class="bi bi-speedometer2 me-2"></i>Suivi des Visites
+        </span>
+        <button id="refreshBtn" class="btn btn-outline-light btn-sm">
+            <i class="bi bi-arrow-clockwise me-1"></i> Rafraîchir
+        </button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 border-0 shadow-sm">
+                <small class="text-muted fw-bold text-uppercase">Total Visites</small>
+                <h2 class="mb-0 text-primary" id="totalCount">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Date & Heure</th>
+                            <th>Adresse IP</th>
+                            <th>Lieu & FAI</th>
+                            <th>Appareil & Navigateur</th>
+                        </tr>
+                    </thead>
+                    <tbody id="visitorsTable">
+                        <tr><td colspan="5" class="text-center py-4 text-muted">Chargement...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = 'https://hjdknndkobqldhtqahjk.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_u7Qa6r9aBQm4RHfw1GWy6A_pl84r2_H';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const visitorsTable = document.getElementById('visitorsTable');
+    const totalCountEl = document.getElementById('totalCount');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    function formaterAppareil(ua) {
+        if (!ua) return '<span class="text-muted">Inconnu</span>';
+        
+        let type = ua.match(/Mobile|Android|iPhone|iPad/i) ? '📱 Mobile' : '💻 Bureau';
+        let os = 'Système inconnu';
+        if (ua.includes('Windows')) os = 'Windows';
+        else if (ua.includes('Mac OS')) os = 'Mac OS';
+        else if (ua.includes('Android')) os = 'Android';
+        else if (ua.includes('iOS') || ua.includes('iPhone')) os = 'iOS';
+
+        let navigateur = 'Navigateur inconnu';
+        if (ua.includes('Chrome') && !ua.includes('Edg')) navigateur = 'Chrome';
+        else if (ua.includes('Safari') && !ua.includes('Chrome')) navigateur = 'Safari';
+        else if (ua.includes('Firefox')) navigateur = 'Firefox';
+        else if (ua.includes('Edg')) navigateur = 'Edge';
+
+        return `<strong>${type}</strong><br><small class="text-muted">${os} - ${navigateur}</small>`;
+    }
+
+    async function fetchVisits() {
+        visitorsTable.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">Chargement...</td></tr>`;
+
+        const { data, error } = await supabaseClient
+            .from('visites')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            visitorsTable.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">Erreur : ${error.message}</td></tr>`;
+            return;
+        }
+
+        totalCountEl.textContent = data.length;
+        visitorsTable.innerHTML = '';
+
+        if (data.length === 0) {
+            visitorsTable.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">Aucune visite enregistrée.</td></tr>`;
+            return;
+        }
+
+        data.forEach((v, index) => {
+            const dateFormatted = new Date(v.created_at).toLocaleString('fr-FR');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="fw-bold">${data.length - index}</td>
+                <td><small>${dateFormatted}</small></td>
+                <td><code>${v.ip || 'Inconnu'}</code></td>
+                <td>${v.ville || '?'}, ${v.pays || '?'}<br><small class="text-muted">${v.fournisseur || ''}</small></td>
+                <td>${formaterAppareil(v.appareil)}</td>
+            `;
+            visitorsTable.appendChild(tr);
+        });
+    }
+
+    refreshBtn.addEventListener('click', fetchVisits);
+    fetchVisits();
+</script>
+</body>
+</html>
